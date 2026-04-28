@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Єдина платформа відділу СОБ — 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --blue-dark:#1a3a6b;--blue-mid:#1e5799;--blue-light:#2980d9;
+  --gold:#f5a623;--gold-dark:#d4891a;
+  --green:#27ae60;--red:#e74c3c;
+  --white:#fff;--gray-light:#f0f4f8;--gray:#e0e8f0;
+  --text-dark:#1a2840;--text-mid:#3a5070;
+  --shadow:0 4px 20px rgba(26,58,107,.15);
+  --shadow-lg:0 8px 40px rgba(26,58,107,.22);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Open Sans',sans-serif;background:#e8eef5;min-height:100vh;}
+
+/* ── AUTH OVERLAY ─────────────────────────────────────────────── */
+.auth-overlay{
+  position:fixed;inset:0;
+  background:linear-gradient(135deg,#0d2248 0%,#1a3a6b 50%,#1e5799 100%);
+  z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;
+  overflow-y:auto;
+}
+.auth-box{
+  background:#fff;border-radius:20px;width:100%;max-width:420px;
+  box-shadow:0 24px 64px rgba(0,0,0,.45);overflow:hidden;
+}
+.auth-header{
+  background:linear-gradient(135deg,#1a3a6b,#1e5799);
+  padding:24px 28px;text-align:center;
+}
+.auth-header .logo{font-size:40px;margin-bottom:8px;}
+.auth-header h2{font-family:'Montserrat',sans-serif;font-size:16px;font-weight:800;color:#fff;}
+.auth-header p{font-size:11px;color:rgba(255,255,255,.75);margin-top:3px;}
+.auth-tabs{display:flex;border-bottom:2px solid var(--gray);}
+.auth-tab{flex:1;padding:12px;text-align:center;cursor:pointer;font-family:'Montserrat',sans-serif;font-size:12px;font-weight:700;color:var(--text-mid);transition:all .2s;border-bottom:3px solid transparent;margin-bottom:-2px;}
+.auth-tab.active{color:var(--blue-mid);border-bottom-color:var(--blue-mid);}
+.auth-form{padding:22px 26px;}
+.af-group{margin-bottom:13px;}
+.af-group label{font-size:11px;font-weight:600;color:var(--text-mid);display:block;margin-bottom:4px;}
+.af-group input,.af-group select{
+  width:100%;padding:10px 13px;border:2px solid var(--gray);border-radius:8px;
+  font-size:13px;font-family:'Open Sans',sans-serif;outline:none;transition:border .2s;color:var(--text-dark);
+}
+.af-group input:focus,.af-group select:focus{border-color:var(--blue-mid);}
+.af-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btn-auth{
+  width:100%;padding:12px;background:linear-gradient(135deg,var(--blue-mid),var(--blue-dark));
+  color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;
+  font-family:'Montserrat',sans-serif;cursor:pointer;transition:opacity .2s;margin-top:4px;
+}
+.btn-auth:hover{opacity:.9;}
+.auth-msg{font-size:12px;margin-top:10px;padding:8px 12px;border-radius:7px;display:none;}
+.auth-msg.err{background:#fde8e8;color:#c0392b;display:block;}
+.auth-msg.ok{background:#e8f8ee;color:#1e7a3e;display:block;}
+.auth-msg.warn{background:#fef7e8;color:#8a5e00;display:block;}
+.auth-footer{padding:12px 26px 20px;text-align:center;font-size:11px;color:#888;}
+
+/* ── PENDING APPROVAL ─────────────────────────────────────────── */
+.pending-overlay{
+  position:fixed;inset:0;
+  background:linear-gradient(135deg,#0d2248,#1a3a6b);
+  z-index:400;display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.pending-box{background:#fff;border-radius:20px;max-width:400px;width:100%;text-align:center;padding:40px 28px;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.pending-box .pi{font-size:56px;margin-bottom:12px;}
+.pending-box h3{font-family:'Montserrat',sans-serif;font-size:17px;font-weight:800;color:var(--blue-dark);margin-bottom:8px;}
+.pending-box p{font-size:13px;color:var(--text-mid);line-height:1.7;}
+.btn-logout-p{margin-top:18px;padding:10px 24px;background:#e74c3c;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;font-family:'Montserrat',sans-serif;}
+
+/* ── HEADER ───────────────────────────────────────────────────── */
+header{
+  background:linear-gradient(135deg,var(--blue-dark),var(--blue-mid));
+  padding:0 28px;display:flex;align-items:center;justify-content:space-between;
+  height:62px;box-shadow:0 2px 14px rgba(0,0,0,.28);position:sticky;top:0;z-index:100;
+}
+.hdr-left{display:flex;align-items:center;gap:13px;min-width:0;}
+.hdr-logo{width:44px;height:44px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#f5c842,#d4891a);display:flex;align-items:center;justify-content:center;font-size:21px;}
+.hdr-title h1{font-family:'Montserrat',sans-serif;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hdr-title p{font-size:10px;color:rgba(255,255,255,.8);white-space:nowrap;}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.user-chip{display:flex;align-items:center;gap:8px;color:#fff;}
+.user-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4a9fd4,#1e5799);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:13px;}
+.user-nm{font-size:11px;line-height:1.3;}
+.user-nm strong{display:block;font-size:12px;}
+.badge-role{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;color:#fff;}
+.role-admin{background:linear-gradient(135deg,var(--gold),var(--gold-dark));}
+.role-user{background:#3498db;}
+.notif-btn{position:relative;background:rgba(255,255,255,.15);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:13px;}
+.notif-dot{position:absolute;top:-2px;right:-2px;background:#e74c3c;color:#fff;font-size:8px;font-weight:700;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.btn-out{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:11px;font-family:'Open Sans',sans-serif;}
+.btn-out:hover{background:rgba(255,255,255,.22);}
+
+/* ── HERO ─────────────────────────────────────────────────────── */
+.hero{background:linear-gradient(160deg,#b8d0ea,#cce0f5 45%,#daeaf8);padding:44px 48px;position:relative;overflow:hidden;min-height:200px;display:flex;align-items:center;}
+.city-bg{position:absolute;bottom:0;left:0;right:0;z-index:0;opacity:.15;}
+.hero-shield{position:absolute;right:48px;top:50%;transform:translateY(-50%);z-index:1;opacity:.12;}
+.hero-text{position:relative;z-index:2;max-width:680px;}
+.hero-text h2{font-family:'Montserrat',sans-serif;font-size:30px;font-weight:800;color:var(--blue-dark);line-height:1.2;margin-bottom:7px;}
+.hero-text .sub{font-size:15px;color:var(--text-mid);margin-bottom:12px;}
+.hero-text .tagline{font-size:17px;font-weight:700;color:var(--text-mid);}
+.hero-text .tagline span{color:#c07000;}
+
+/* ── 5 CARDS ──────────────────────────────────────────────────── */
+.cards-section{background:linear-gradient(160deg,#b8d0ea,#cce0f5);padding:0 48px 36px;display:flex;gap:12px;}
+.card{flex:1;background:#fff;border-radius:12px;padding:18px 14px 14px;cursor:pointer;transition:all .25s;text-decoration:none;color:inherit;box-shadow:var(--shadow);border:2px solid transparent;display:flex;flex-direction:column;min-width:0;}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);border-color:var(--blue-light);}
+.card.c-gold{background:linear-gradient(135deg,var(--gold),var(--gold-dark));}
+.card-icon{font-size:28px;margin-bottom:8px;}
+.card-title{font-family:'Montserrat',sans-serif;font-size:12px;font-weight:700;color:var(--blue-dark);margin-bottom:4px;line-height:1.3;}
+.card.c-gold .card-title{color:#fff;}
+.card-sub{font-size:10px;color:var(--text-mid);display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:auto;padding-top:7px;border-top:1px solid var(--gray);}
+.card.c-gold .card-sub{border-top-color:rgba(255,255,255,.35);color:rgba(255,255,255,.88);}
+
+/* ── MAIN ─────────────────────────────────────────────────────── */
+.main{padding:28px 48px;display:grid;grid-template-columns:1fr 300px;gap:22px;}
+.search-wrap{display:flex;box-shadow:var(--shadow);border-radius:10px;overflow:hidden;}
+.search-input{flex:1;border:none;padding:13px 18px;font-size:14px;font-family:'Open Sans',sans-serif;background:#fff;outline:none;color:var(--text-dark);}
+.search-btn{background:var(--blue-mid);border:none;color:#fff;padding:13px 20px;cursor:pointer;font-size:16px;}
+.qbtns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+.qbtn{display:flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;border:none;cursor:pointer;font-family:'Open Sans',sans-serif;font-size:12px;font-weight:600;transition:all .2s;text-decoration:none;}
+.qb-blue{background:var(--blue-mid);color:#fff;}.qb-blue:hover{background:var(--blue-dark);}
+.qb-gold{background:var(--gold);color:#fff;}.qb-gold:hover{background:var(--gold-dark);}
+.qb-green{background:var(--green);color:#fff;}.qb-green:hover{background:#1e8a4a;}
+.panel{background:#fff;border-radius:12px;padding:18px;box-shadow:var(--shadow);margin-top:18px;}
+.panel-hd{font-family:'Montserrat',sans-serif;font-size:13px;font-weight:700;color:var(--blue-dark);margin-bottom:12px;}
+.doc-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--gray);cursor:pointer;text-decoration:none;}
+.doc-row:last-child{border-bottom:none;}
+.doc-row:hover .doc-title{color:var(--blue-light);}
+.doc-ic{width:30px;height:30px;background:var(--gray-light);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.doc-title{font-size:12px;color:var(--text-dark);flex:1;}
+.doc-date{font-size:10px;color:#999;white-space:nowrap;}
+.news-row{padding:10px 0;border-bottom:1px solid var(--gray);cursor:pointer;display:block;text-decoration:none;}
+.news-row:last-child{border-bottom:none;}
+.news-row:hover .news-title{color:var(--blue-light);}
+.news-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;margin-bottom:3px;color:#fff;}
+.nb-new{background:var(--green);}.nb-doc{background:var(--blue-mid);}.nb-photo{background:#9b59b6;}
+.news-title{font-size:12px;color:var(--text-dark);font-weight:600;margin-bottom:2px;}
+.news-date{font-size:10px;color:#999;}
+.news-more{display:block;text-align:right;font-size:11px;color:var(--blue-light);margin-top:8px;text-decoration:none;font-weight:600;}
+
+/* ── NEWS MODAL ───────────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(10,20,50,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+.modal-hd{background:linear-gradient(135deg,var(--blue-dark),var(--blue-mid));padding:18px 22px;border-radius:16px 16px 0 0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.modal-hd h3{font-family:'Montserrat',sans-serif;font-size:15px;font-weight:700;color:#fff;flex:1;}
+.modal-close{background:rgba(255,255,255,.2);border:none;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:15px;flex-shrink:0;}
+.modal-body{padding:20px;}
+.modal-date{font-size:11px;color:#888;margin-bottom:10px;}
+.modal-text{font-size:13px;color:var(--text-dark);line-height:1.7;margin-bottom:14px;}
+.modal-attach{display:flex;align-items:center;gap:10px;background:var(--gray-light);border-radius:10px;padding:12px 14px;text-decoration:none;transition:background .2s;}
+.modal-attach:hover{background:#d0e0f0;}
+.modal-ai{font-size:22px;}
+.modal-ai-info strong{display:block;font-size:13px;color:var(--text-dark);}
+.modal-ai-info span{font-size:11px;color:#888;}
+
+/* ── FOOTER ───────────────────────────────────────────────────── */
+footer{background:linear-gradient(135deg,#0f2040,#1a3a6b);color:rgba(255,255,255,.7);text-align:center;padding:18px 24px;font-size:11px;line-height:1.8;margin-top:20px;}
+footer strong{color:var(--gold);}
+
+.hidden{display:none!important;}
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+@media(max-width:900px){
+  header{padding:0 14px;}.hdr-title p{display:none;}.user-nm,.badge-role{display:none;}
+  .hero{padding:28px 20px;}.hero-shield,.city-bg{display:none;}
+  .hero-text h2{font-size:20px;}.hero-text .sub{font-size:12px;}.hero-text .tagline{font-size:13px;}
+  .cards-section{padding:0 14px 20px;gap:8px;overflow-x:auto;}
+  .card{min-width:120px;padding:14px 10px 10px;}.card-icon{font-size:22px;}.card-title{font-size:10px;}.card-sub{font-size:9px;}
+  .main{padding:16px 14px;grid-template-columns:1fr;}
+  .qbtns{gap:6px;}.qbtn{font-size:11px;padding:8px 12px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── AUTH OVERLAY ───────────────────────────────────────────── -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <div class="auth-header">
+      <div class="logo">🛡️</div>
+      <h2>Єдина платформа відділу СОБ</h2>
+      <p>Управління патрульної поліції в Чернівецькій області</p>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tabLogin" onclick="showTab('login')">🔑 Вхід</div>
+      <div class="auth-tab" id="tabReg" onclick="showTab('register')">📝 Реєстрація</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="auth-form" id="formLogin">
+      <div class="af-group"><label>Email</label><input type="email" id="loginEmail" placeholder="your@email.com" autocomplete="email"></div>
+      <div class="af-group"><label>Пароль</label><input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password"></div>
+      <div class="auth-msg" id="loginMsg"></div>
+      <button class="btn-auth" onclick="doLogin()">Увійти</button>
+      <div class="auth-footer">Немає акаунту? <a href="#" onclick="showTab('register');return false" style="color:#1e5799;font-weight:600">Зареєструватись</a></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="auth-form hidden" id="formRegister">
+      <div class="af-row">
+        <div class="af-group"><label>Прізвище та ім'я *</label><input type="text" id="regName" placeholder="Іваненко Іван"></div>
+        <div class="af-group"><label>Посада *</label><input type="text" id="regPosition" placeholder="Інспектор"></div>
+      </div>
+      <div class="af-group"><label>Підрозділ / відділ</label><input type="text" id="regDept" placeholder="Відділ СОБ Чернівецька обл."></div>
+      <div class="af-group"><label>Email *</label><input type="email" id="regEmail" placeholder="your@email.com" autocomplete="email"></div>
+      <div class="af-row">
+        <div class="af-group"><label>Пароль * (мін. 8 символів)</label><input type="password" id="regPass" placeholder="••••••••" autocomplete="new-password"></div>
+        <div class="af-group"><label>Підтвердити пароль *</label><input type="password" id="regPass2" placeholder="••••••••"></div>
+      </div>
+      <div class="auth-msg" id="regMsg"></div>
+      <button class="btn-auth" onclick="doRegister()">Зареєструватись</button>
+      <div class="auth-footer">Вже маєте акаунт? <a href="#" onclick="showTab('login');return false" style="color:#1e5799;font-weight:600">Увійти</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PENDING APPROVAL ────────────────────────────────────────── -->
+<div class="pending-overlay hidden" id="pendingOverlay">
+  <div class="pending-box">
+    <div class="pi">⏳</div>
+    <h3>Очікуйте підтвердження</h3>
+    <p>Ваш акаунт зареєстровано успішно.<br>Адміністратор перевірить ваші дані і надасть доступ.<br><br>Зазвичай це займає до 24 годин.</p>
+    <button class="btn-logout-p" onclick="doLogout()">🔒 Вийти</button>
+  </div>
+</div>
+
+<!-- ── HEADER ──────────────────────────────────────────────────── -->
+<header>
+  <div class="hdr-left">
+    <div class="hdr-logo">🛡️</div>
+    <div class="hdr-title">
+      <h1>Єдина платформа відділу СОБ</h1>
+      <p>Управління патрульної поліції в Чернівецькій області</p>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="user-chip">
+      <div class="user-av" id="userAv">👤</div>
+      <div class="user-nm">
+        <span>Користувач</span>
+        <strong id="userName">—</strong>
+      </div>
+      <span class="badge-role" id="userBadge">USER</span>
+    </div>
+    <button class="notif-btn">🔔<span class="notif-dot">!</span></button>
+    <button class="btn-out" onclick="doLogout()">Вийти</button>
+  </div>
+</header>
+
+<!-- ── HERO ────────────────────────────────────────────────────── -->
+<div class="hero">
+  <svg class="city-bg" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="110" width="1200" height="90" fill="#1a3a6b"/>
+    <rect x="10" y="80" width="55" height="120" fill="#1a3a6b"/><rect x="20" y="55" width="35" height="30" fill="#1a3a6b"/>
+    <rect x="75" y="65" width="80" height="135" fill="#1e5799"/><rect x="88" y="40" width="54" height="28" fill="#1e5799"/>
+    <rect x="165" y="82" width="50" height="118" fill="#1a3a6b"/>
+    <rect x="225" y="50" width="90" height="150" fill="#24529a" opacity=".9"/><rect x="242" y="22" width="56" height="32" fill="#24529a" opacity=".9"/>
+    <rect x="325" y="72" width="60" height="128" fill="#1a3a6b"/>
+    <rect x="395" y="55" width="95" height="145" fill="#1e5799"/><rect x="412" y="28" width="61" height="30" fill="#1e5799"/>
+    <rect x="500" y="80" width="55" height="120" fill="#1a3a6b"/>
+    <rect x="565" y="44" width="80" height="156" fill="#24529a" opacity=".85"/><rect x="582" y="18" width="46" height="30" fill="#24529a" opacity=".85"/>
+    <rect x="655" y="70" width="60" height="130" fill="#1a3a6b"/>
+    <rect x="725" y="54" width="88" height="146" fill="#1e5799"/><rect x="742" y="28" width="54" height="29" fill="#1e5799"/>
+    <rect x="823" y="76" width="55" height="124" fill="#1a3a6b"/>
+    <rect x="888" y="48" width="76" height="152" fill="#24529a" opacity=".9"/><rect x="905" y="22" width="42" height="30" fill="#24529a" opacity=".9"/>
+    <rect x="974" y="72" width="60" height="128" fill="#1a3a6b"/>
+    <rect x="1044" y="54" width="82" height="146" fill="#1e5799"/><rect x="1136" y="80" width="56" height="120" fill="#1a3a6b"/>
+    <rect x="86" y="74" width="6" height="6" fill="#f5c842" opacity=".9"/><rect x="244" y="58" width="6" height="6" fill="#f5c842" opacity=".9"/>
+    <rect x="414" y="64" width="6" height="6" fill="#f5c842" opacity=".9"/><rect x="584" y="52" width="6" height="6" fill="#f5c842" opacity=".9"/>
+    <rect x="744" y="62" width="6" height="6" fill="#f5c842" opacity=".9"/><rect x="907" y="56" width="6" height="6" fill="#f5c842" opacity=".9"/>
+  </svg>
+  <svg class="hero-shield" width="260" height="300" viewBox="0 0 260 300" xmlns="http://www.w3.org/2000/svg">
+    <path d="M130 10 L240 55 L240 160 Q240 240 130 290 Q20 240 20 160 L20 55 Z" fill="#1a3a6b"/>
+    <path d="M130 30 L220 68 L220 158 Q220 228 130 272 Q40 228 40 158 L40 68 Z" fill="#f5a623"/>
+    <path d="M130 50 L200 82 L200 156 Q200 216 130 254 Q60 216 60 156 L60 82 Z" fill="#1e5799"/>
+  </svg>
+  <div class="hero-text">
+    <h2>Єдина платформа відділу СОБ</h2>
+    <p class="sub">Управління патрульної поліції в Чернівецькій області</p>
+    <div class="tagline">Безпека <span>в кожному закладі освіти</span></div>
+  </div>
+</div>
+
+<!-- ── 5 CARDS ─────────────────────────────────────────────────── -->
+<div class="cards-section">
+  <a href="materials.html?cat=zakon" class="card"><div class="card-icon">🧾</div><div class="card-title">Законодавча база</div><div class="card-sub">Нормативні акти <span>›</span></div></a>
+  <a href="materials.html?cat=metodychni" class="card"><div class="card-icon">📘</div><div class="card-title">Методичні рекомендації</div><div class="card-sub">Посібники <span>›</span></div></a>
+  <a href="materials.html?cat=navchalni" class="card c-gold"><div class="card-icon">📂</div><div class="card-title">Навчально-інформаційні матеріали</div><div class="card-sub">Теми + відео <span>›</span></div></a>
+  <a href="materials.html?cat=shablony" class="card"><div class="card-icon">🖨️</div><div class="card-title">Шаблони та роздруківки</div><div class="card-sub">Форми та бланки <span>›</span></div></a>
+  <a href="materials.html?cat=fabuly" class="card"><div class="card-icon">📑</div><div class="card-title">Фабули та матеріали до протоколів</div><div class="card-sub">Зразки <span>›</span></div></a>
+</div>
+
+<!-- ── MAIN ────────────────────────────────────────────────────── -->
+<div class="main">
+  <div>
+    <div class="search-wrap">
+      <input class="search-input" type="text" placeholder="Знайти інформацію чи документ...">
+      <button class="search-btn">🔍</button>
+    </div>
+    <div class="qbtns">
+      <a href="materials.html" class="qbtn qb-blue">📁 База матеріалів</a>
+      <a href="materials.html?cat=navchalni" class="qbtn qb-gold">📂 Навчальні матеріали</a>
+      <a href="admin.html" class="qbtn qb-green" id="adminBtn" style="display:none">⚙️ Адмін-панель</a>
+    </div>
+    <div class="panel">
+      <div class="panel-hd">📄 Останні документи</div>
+      <div id="recentDocs"><div style="color:#bbb;font-size:12px;padding:8px 0">Завантаження...</div></div>
+    </div>
+  </div>
+  <div>
+    <div class="panel" style="margin-top:0">
+      <div class="panel-hd">📰 Останні новини</div>
+      <div id="newsList"><div style="color:#bbb;font-size:12px;padding:8px 0">Завантаження...</div></div>
+      <a href="#" class="news-more">Всі новини ›</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── NEWS MODAL ─────────────────────────────────────────────── -->
+<div class="modal-overlay hidden" id="newsModal">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="modalTitle"></h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-date" id="modalDate"></div>
+      <div class="modal-text" id="modalText"></div>
+      <div id="modalAttach"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div style="margin-bottom:4px;">🛡️ <strong>Єдина платформа відділу СОБ</strong> — Управління патрульної поліції в Чернівецькій області</div>
+  <div>© 2026 Прокопа Ігор. Всі права захищені. Відтворення матеріалів дозволено лише з письмового дозволу власника.</div>
+</footer>
+
+<script>
+// ══════════════════════════════════════════════════════
+// ⚙️  ВСТАВТЕ СВОЇ КЛЮЧІ SUPABASE:
+// ══════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://ieepxanxpabnibsfkjae.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImllZXB4YW54cGFibmlic2ZramFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5NTMzMjYsImV4cCI6MjA5MjUyOTMyNn0.8PG1Iol_kU31wjSQdTvOhCyZbxfZLVLdoxddof6EB-Y';
+// ══════════════════════════════════════════════════════
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentProfile = null;
+
+// ── INIT ────────────────────────────────────────────────────────
+async function init(){
+  const { data:{ session } } = await db.auth.getSession();
+  if(session){ await afterLogin(session.user); }
+  // else overlay stays visible
+}
+
+async function afterLogin(user){
+  currentUser = user;
+  // Load profile
+  let { data:prof } = await db.from('profiles').select('*').eq('id', user.id).single();
+
+  // Якщо профіль ще не створився — почекати і спробувати знову
+  if(!prof){
+    await new Promise(r=>setTimeout(r,1500));
+    const res2 = await db.from('profiles').select('*').eq('id', user.id).single();
+    prof = res2.data;
+  }
+
+  // Автоматично схвалити — без очікування адміна
+  if(prof && !prof.approved){
+    await db.from('profiles').update({approved:true}).eq('id', user.id);
+    prof.approved = true;
+  }
+
+  currentProfile = prof;
+
+  // Приховати всі оверлеї
+  document.getElementById('authOverlay').classList.add('hidden');
+  document.getElementById('pendingOverlay').classList.add('hidden');
+
+  // Update header
+  document.getElementById('userName').textContent = prof.full_name || user.email;
+  if(prof.role === 'admin'){
+    document.getElementById('userBadge').textContent = '⭐ ADMIN';
+    document.getElementById('userBadge').className = 'badge-role role-admin';
+    document.getElementById('userAv').textContent = '👮';
+    document.getElementById('adminBtn').style.display = 'flex';
+  } else {
+    document.getElementById('userBadge').textContent = 'USER';
+  }
+
+  loadNews();
+}
+
+// ── AUTH TABS ────────────────────────────────────────────────────
+function showTab(t){
+  document.getElementById('tabLogin').classList.toggle('active', t==='login');
+  document.getElementById('tabReg').classList.toggle('active', t==='register');
+  document.getElementById('formLogin').classList.toggle('hidden', t!=='login');
+  document.getElementById('formRegister').classList.toggle('hidden', t!=='register');
+}
+
+// ── LOGIN ────────────────────────────────────────────────────────
+async function doLogin(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPassword').value;
+  const msg   = document.getElementById('loginMsg');
+  msg.className='auth-msg'; msg.style.display='none';
+  if(!email||!pass){ showMsg(msg,'err','Заповніть всі поля'); return; }
+
+  showMsg(msg,'warn','<span class="spinner"></span>Вхід...');
+  const { data, error } = await db.auth.signInWithPassword({ email, password:pass });
+  if(error){ showMsg(msg,'err','❌ '+translateError(error.message)); return; }
+  await afterLogin(data.user);
+}
+
+// ── REGISTER ─────────────────────────────────────────────────────
+async function doRegister(){
+  const name  = document.getElementById('regName').value.trim();
+  const pos   = document.getElementById('regPosition').value.trim();
+  const dept  = document.getElementById('regDept').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass  = document.getElementById('regPass').value;
+  const pass2 = document.getElementById('regPass2').value;
+  const msg   = document.getElementById('regMsg');
+  msg.className='auth-msg'; msg.style.display='none';
+
+  if(!name||!email||!pass||!pos){ showMsg(msg,'err','Заповніть всі обов\'язкові поля (*)'); return; }
+  if(pass.length < 8){ showMsg(msg,'err','Пароль має бути мінімум 8 символів'); return; }
+  if(pass !== pass2){ showMsg(msg,'err','Паролі не збігаються'); return; }
+
+  showMsg(msg,'warn','<span class="spinner"></span>Реєстрація...');
+  const { data, error } = await db.auth.signUp({
+    email, password: pass,
+    options:{ data:{ full_name:name, position:pos, department:dept } }
+  });
+  if(error){ showMsg(msg,'err','❌ '+translateError(error.message)); return; }
+
+  showMsg(msg,'ok','✅ Акаунт створено! Входжу...');
+  setTimeout(()=>{ if(data.user) afterLogin(data.user); }, 1200);
+}
+
+// ── LOGOUT ───────────────────────────────────────────────────────
+async function doLogout(){
+  await db.auth.signOut();
+  location.reload();
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────
+function showMsg(el,cls,html){ el.className='auth-msg '+cls; el.innerHTML=html; el.style.display='block'; }
+function translateError(e){
+  if(e.includes('Invalid login')) return 'Невірний email або пароль';
+  if(e.includes('Email not confirmed')) return 'Підтвердіть email';
+  if(e.includes('already registered')) return 'Цей email вже зареєстрований';
+  if(e.includes('Password should')) return 'Пароль занадто короткий';
+  return e;
+}
+
+// ── NEWS ─────────────────────────────────────────────────────────
+let newsCache = [];
+async function loadNews(){
+  const { data } = await db.from('news').select('*').order('created_at',{ascending:false}).limit(6);
+  newsCache = data || [];
+  renderNews();
+}
+
+function renderNews(){
+  const list = document.getElementById('newsList');
+  const docs = document.getElementById('recentDocs');
+  if(!newsCache.length){
+    list.innerHTML='<div style="color:#bbb;font-size:12px;padding:8px 0">Новин ще немає</div>';
+    docs.innerHTML='<div style="color:#bbb;font-size:12px;padding:8px 0">Документів ще немає</div>';
+    return;
+  }
+  list.innerHTML = newsCache.slice(0,4).map(n=>`
+    <a class="news-row" onclick="openNews(${n.id});return false;" href="#">
+      <span class="news-badge ${n.type==='photo'?'nb-photo':n.type==='doc'?'nb-doc':'nb-new'}">${n.type==='photo'?'📷':n.type==='doc'?'📄':'📰'}</span>
+      <div class="news-title">${n.title}</div>
+      <div class="news-date">${n.news_date||''}</div>
+    </a>`).join('');
+
+  const docNews = newsCache.filter(n=>n.type==='doc'||n.file_url).slice(0,3);
+  docs.innerHTML = docNews.length ? docNews.map(n=>`
+    <a class="doc-row" onclick="openNews(${n.id});return false;" href="#">
+      <div class="doc-ic">📋</div>
+      <div class="doc-title">${n.title}</div>
+      <div class="doc-date">${n.news_date||''}</div>
+    </a>`).join('')
+    : '<div style="color:#bbb;font-size:12px;padding:8px 0">Документів ще немає</div>';
+}
+
+function openNews(id){
+  const n = newsCache.find(x=>x.id===id); if(!n)return;
+  document.getElementById('modalTitle').textContent = n.title;
+  document.getElementById('modalDate').textContent = '📅 '+(n.news_date||'');
+  document.getElementById('modalText').textContent = n.body||'';
+  const att = document.getElementById('modalAttach');
+  if(n.file_url){
+    att.innerHTML=`<a class="modal-attach" href="${n.file_url}" target="_blank">
+      <div class="modal-ai">${n.type==='photo'?'🖼️':'📄'}</div>
+      <div class="modal-ai-info"><strong>${n.file_name||'Файл'}</strong><span>Натисніть щоб відкрити</span></div></a>`;
+  } else att.innerHTML='';
+  document.getElementById('newsModal').classList.remove('hidden');
+}
+function closeModal(){ document.getElementById('newsModal').classList.add('hidden'); }
+document.getElementById('newsModal').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
+document.getElementById('loginPassword').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+init();
+</script>
+</body>
+</html>
